@@ -1,0 +1,29 @@
+{
+  "browser": "google-chrome-stable",
+  "socksBasePort": 11080,
+  "servers": [
+    {
+      "id": "example",
+      "name": "Example server",
+      "host": "example.com",
+      "port": 22,
+      "user": "ubuntu",
+      "sshOptions": []
+    },
+    {
+      "id": "with-password",
+      "name": "Password auth",
+      "host": "1.2.3.4",
+      "user": "alice",
+      "password": "put-password-here",
+      "sshOptions": ["-o", "StrictHostKeyChecking=accept-new"]
+    },
+    {
+      "id": "via-jump",
+      "name": "Behind a bastion",
+      "host": "10.0.0.5",
+      "user": "dev",
+      "sshOptions": ["-o", "ProxyJump=bastion.example.com"]
+    }
+  ]
+}

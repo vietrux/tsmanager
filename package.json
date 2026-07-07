@@ -1,0 +1,74 @@
+{
+  "name": "tsmanager",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "description": "Manage SSH consoles, tmux sessions, and server-side browsing from one simple web UI",
+  "author": "vietrux <leviettrung.social@gmail.com>",
+  "homepage": "https://github.com/vietrux/tsmanager",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "serve": "node server/index.js",
+    "test": "node --test",
+    "rebuild": "electron-rebuild -f -w node-pty",
+    "clean:ssh": "pkill -f 'ControlPath=[^ ]*tsm-' 2>/dev/null; rm -f /tmp/tsm-*.ctl; echo 'cleared tsm ssh masters + control sockets'",
+    "postinstall": "electron-rebuild -f -w node-pty",
+    "dist": "electron-builder --linux deb"
+  },
+  "build": {
+    "appId": "com.tsmanager.meowork",
+    "productName": "MEOWork",
+    "npmRebuild": false,
+    "files": [
+      "**/*",
+      "!secrets.json*",
+      "!servers.json",
+      "!plugins.enabled.json",
+      "!data/**",
+      "!.claude/**",
+      "!skills.zip",
+      "!build.sh",
+      "!build/**",
+      "!dist/**",
+      "!web/tsmanager.png",
+      "!.playwright-mcp/**",
+      "!**/*.md"
+    ],
+    "asarUnpack": [
+      "**/node_modules/node-pty/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "executableName": "meowork",
+      "category": "Development",
+      "synopsis": "Manage SSH consoles, tmux sessions, and server-side browsing",
+      "maintainer": "tsmanager <leviettrung.social@gmail.com>"
+    },
+    "deb": {
+      "depends": [
+        "openssh-client"
+      ],
+      "afterInstall": "build/deb-after-install.sh"
+    }
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.6.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "express": "^4.21.2",
+    "node-pty": "^1.0.0",
+    "ws": "^8.18.0"
+  }
+}

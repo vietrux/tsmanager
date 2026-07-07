@@ -1,0 +1,12 @@
+node_modules/
+web/dist/
+servers.json
+secrets.json
+secrets.json.key
+plugins.enabled.json
+data/
+*.log
+.DS_Store
+tsm-*.png
+.playwright-mcp/
+dist/

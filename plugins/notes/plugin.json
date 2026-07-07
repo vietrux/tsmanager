@@ -1,0 +1,8 @@
+{
+  "id": "notes",
+  "name": "Notes",
+  "icon": "📝",
+  "description": "Quick work notes, saved locally",
+  "backend": "backend.js",
+  "frontend": "frontend.js"
+}

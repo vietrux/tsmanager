@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TSMANAGER</title>
+  <link rel="icon" href="/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+  <style>
+    /* ===== E2B DESIGN TOKENS (from e2b-dev/dashboard) ================== */
+    :root {
+      --navbar-height: 52px;
+      --sidebar-width: 256px;
+      --statusbar-height: 36px;
+      --radius: 0.375rem;
+
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      /* LIGHT */
+      --bg: #fafafa;
+      --bg-1: #f5f5f5;
+      --bg-hover: #f5f5f5;
+      --bg-highlight: #f2f2f2;
+      --bg-inverted: #0a0a0a;
+      --bg-inverted-hover: #292929;
+      --fill: #ebebeb;
+      --fill-highlight: #d6d6d6;
+      --stroke: #d6d6d6;
+      --stroke-active: #c2c2c2;
+      --fg: #0a0a0a;
+      --fg-secondary: #333333;
+      --fg-tertiary: #707070;
+      --fg-inverted: #ffffff;
+      --accent-main-highlight: #e56f00;
+      --accent-main-bg: #e56f0029;
+      --accent-positive-highlight: #00a670;
+      --accent-positive-bg: #00a67029;
+      --accent-error-highlight: #ff4400;
+      --accent-error-bg: rgba(255, 68, 0, 0.16);
+    }
+    html.dark {
+      --bg: #0a0a0a;
+      --bg-1: #141414;
+      --bg-hover: #141414;
+      --bg-highlight: #1f1f1f;
+      --bg-inverted: #ffffff;
+      --bg-inverted-hover: #ebebeb;
+      --fill: #292929;
+      --fill-highlight: #383838;
+      --stroke: #292929;
+      --stroke-active: #424242;
+      --fg: #ffffff;
+      --fg-secondary: #e6e6e6;
+      --fg-tertiary: #848484;
+      --fg-inverted: #0a0a0a;
+      --accent-main-highlight: #ff8800;
+      --accent-main-bg: rgba(255, 136, 0, 0.16);
+      --accent-positive-highlight: #00d992;
+      --accent-positive-bg: rgba(0, 217, 146, 0.16);
+      --accent-error-highlight: #f54545;
+      --accent-error-bg: rgba(245, 69, 69, 0.16);
+    }
+
+    /* ===== BASE ======================================================= */
+    * { box-sizing: border-box; border-color: var(--stroke); }
+    html { caret-color: var(--accent-main-highlight); height: 100%; }
+    ::selection { background-color: var(--accent-main-bg); }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-highlight); border-radius: 2px; }
+
+    body {
+      height: 100%; margin: 0;
+      display: flex; flex-direction: column;
+      background: var(--bg); color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 14px; line-height: 20px; letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .cursor { color: var(--accent-main-highlight); animation: blink 1s step-end infinite; }
+
+    /* ===== NAVBAR ===================================================== */
+    #navbar {
+      height: var(--navbar-height); flex: none;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 16px; border-bottom: 1px solid var(--stroke);
+      background: var(--bg);
+    }
+    #navbar .logo { font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    #navbar .logo .slash { color: var(--accent-main-highlight); }
+    #navbar .spacer { flex: 1; }
+    #navbar .meta { font-size: 12px; text-transform: uppercase; color: var(--fg-tertiary); }
+    #theme-toggle {
+      background: none; border: 0; padding: 4px 6px; cursor: pointer;
+      font: inherit; font-size: 12px; text-transform: uppercase; color: var(--fg-secondary);
+    }
+    #theme-toggle:hover { color: var(--fg); background: none; }
+    #theme-toggle .on { color: var(--accent-main-highlight); }
+
+    /* ===== SHELL ====================================================== */
+    #app { flex: 1; display: flex; min-height: 0; }
+
+    #sidebar {
+      width: var(--sidebar-width); flex: none; overflow-y: auto;
+      background: var(--bg); border-right: 1px solid var(--stroke);
+    }
+    #resizer {
+      flex: none; width: 5px; margin-left: -1px; cursor: col-resize;
+      background: transparent; transition: background-color .15s;
+    }
+    #resizer:hover, #resizer.dragging { background: var(--accent-main-highlight); }
+    body.resizing { cursor: col-resize; user-select: none; }
+    .side-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-bottom: 1px solid var(--stroke);
+      font-size: 12px; font-weight: 500; text-transform: uppercase; color: var(--fg-tertiary);
+    }
+    .side-head::before { content: "[ "; color: var(--fg-tertiary); }
+    .side-head .title::after { content: " ]"; color: var(--fg-tertiary); }
+    .side-head button {
+      background: none; border: 1px solid var(--stroke); color: var(--fg-secondary);
+      height: 22px; padding: 0 6px; font-size: 12px; cursor: pointer; border-radius: 0;
+    }
+    .side-head button:hover { border-color: var(--stroke-active); color: var(--fg); background: none; }
+    .side-head .head-btns { display: flex; gap: 6px; }
+
+    /* ===== SERVER / PLUGIN ROWS ====================================== */
+    .name { font-weight: 500; color: var(--fg); }
+    .sub { color: var(--fg-tertiary); font-size: 12px; }
+    .server > .row { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--stroke); }
+    .server > .row:hover { background: var(--bg-hover); }
+    .server .sub { padding-left: 18px; margin-top: 2px; }
+    #plugins > .sub, #servers > .panel { padding: 10px 12px; }
+    .caret { display: inline-block; width: 14px; color: var(--fg-tertiary); font-size: 10px; }
+    .conn { margin-right: 5px; font-size: 11px; color: var(--fg-tertiary); }
+
+    .panel { padding: 8px 12px 12px 20px; background: var(--bg-1); border-bottom: 1px solid var(--stroke); }
+    .panel .label {
+      color: var(--fg-tertiary); font-size: 12px; text-transform: uppercase;
+      margin: 12px 0 5px; font-weight: 500;
+    }
+    .panel .label::before { content: "[ "; }
+    .panel .label::after { content: " ]"; }
+    .panel .label:first-child { margin-top: 2px; }
+    .panel > button { width: 100%; }
+
+    .sess { padding: 4px 0; cursor: pointer; color: var(--fg-secondary); }
+    .sess:hover { color: var(--fg); }
+    .sess .dot { color: var(--accent-positive-highlight); }
+
+    .row-inline { display: flex; gap: 4px; margin-top: 6px; }
+    .row-inline input { flex: 1; min-width: 0; }
+
+    /* ===== CONTROLS =================================================== */
+    button {
+      background: var(--bg-inverted); color: var(--fg-inverted);
+      border: 1px solid transparent; height: 28px; padding: 0 12px;
+      border-radius: 0; cursor: pointer;
+      font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-transform: uppercase;
+      transition: background-color .15s, border-color .15s, color .15s;
+    }
+    button:hover { background: var(--bg-inverted-hover); }
+    button:disabled { opacity: 0.65; cursor: default; }
+    button.ghost {
+      background: none; color: var(--fg-secondary); border: 1px solid var(--stroke);
+    }
+    button.ghost:hover { background: none; border-color: var(--stroke-active); color: var(--fg); }
+
+    input {
+      background: var(--bg); color: var(--fg);
+      border: 1px solid var(--stroke); border-radius: 0;
+      height: 28px; padding: 0 8px;
+      font-family: var(--font-mono); font-size: 13px;
+    }
+    input::placeholder { color: var(--fg-tertiary); text-transform: none; }
+    input:focus { outline: none; border-color: var(--accent-main-highlight); }
+    input[type="checkbox"] { height: auto; accent-color: var(--accent-main-highlight); width: 15px; height: 15px; }
+
+    /* ===== MAIN / TABS =============================================== */
+    #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #tabs {
+      display: flex; background: var(--bg-1); border-bottom: 1px solid var(--stroke);
+      overflow-x: auto;
+    }
+    .tab {
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 14px; height: 34px; cursor: pointer; white-space: nowrap;
+      color: var(--fg-tertiary); border-right: 1px solid var(--stroke);
+      border-top: 2px solid transparent;
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .tab:hover { color: var(--fg-secondary); background: var(--bg-hover); }
+    .tab.active {
+      background: var(--bg); color: var(--fg);
+      border-top-color: var(--accent-main-highlight);
+    }
+    .tab .x { color: var(--fg-tertiary); font-size: 12px; }
+    .tab .x:hover { color: var(--accent-error-highlight); }
+    .tab.dragging { opacity: 0.45; }
+    .tab input.tab-rename {
+      font: inherit; text-transform: uppercase; letter-spacing: 0.3px;
+      color: var(--fg); background: var(--bg-hover);
+      border: 1px solid var(--accent-main-highlight); border-radius: 3px;
+      padding: 0 4px; width: 14ch; outline: none;
+    }
+
+    #terms { flex: 1; position: relative; background: var(--bg); min-height: 0; }
+    .pane { position: absolute; inset: 0; display: none; }
+    .pane.active { display: block; }
+    .pane.term { padding: 4px; background: var(--bg); }
+    .pane.view { padding: 20px 24px; overflow: auto; color: var(--fg); }
+    #empty { color: var(--fg-tertiary); padding: 28px; font-size: 13px; }
+
+    /* ===== STATUSBAR ================================================= */
+    #statusbar {
+      height: var(--statusbar-height); flex: none;
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 16px; border-top: 1px solid var(--stroke);
+      background: var(--bg); color: var(--fg-tertiary);
+      font-size: 12px; text-transform: uppercase;
+    }
+    #statusbar .ok { color: var(--accent-positive-highlight); }
+    #statusbar .spacer { flex: 1; }
+
+    /* ===== FEEDBACK =================================================== */
+    #toasts {
+      position: fixed; right: 16px; bottom: calc(var(--statusbar-height) + 14px);
+      z-index: 40; display: flex; flex-direction: column; gap: 8px;
+      width: min(420px, calc(100vw - 32px)); pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto; border: 1px solid var(--stroke-active); background: var(--bg-1);
+      color: var(--fg); padding: 10px 12px; font-size: 12px; line-height: 18px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.28);
+    }
+    .toast.err { border-color: var(--accent-error-highlight); color: var(--accent-error-highlight); }
+    .toast.ok { border-color: var(--accent-positive-highlight); color: var(--accent-positive-highlight); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.48); padding: 20px;
+    }
+    .modal {
+      width: min(440px, 100%); border: 1px solid var(--stroke-active); background: var(--bg);
+      color: var(--fg); padding: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.36);
+    }
+    .modal .msg { margin-bottom: 16px; overflow-wrap: anywhere; }
+    .modal .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    button.danger {
+      background: var(--accent-error-bg); color: var(--accent-error-highlight);
+      border-color: var(--accent-error-highlight);
+    }
+    button.danger:hover { background: var(--accent-error-bg); }
+
+    .term-status {
+      position: absolute; right: 10px; top: 10px; z-index: 5;
+      display: none; align-items: center; gap: 8px;
+      border: 1px solid var(--stroke-active); background: var(--bg-1);
+      color: var(--fg-tertiary); padding: 6px 8px; font-size: 12px;
+      box-shadow: 0 10px 32px rgba(0,0,0,.28);
+    }
+    .term-status.show { display: flex; }
+
+    /* ===== SERVER DASHBOARD ========================================== */
+    .dash-tabs { display: flex; border-bottom: 1px solid var(--stroke); margin-bottom: 16px; }
+    .dash-tab {
+      padding: 8px 14px; font-size: 12px; text-transform: uppercase; cursor: pointer;
+      color: var(--fg-tertiary); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .dash-tab:hover { color: var(--fg-secondary); }
+    .dash-tab.active { color: var(--fg); border-bottom-color: var(--accent-main-highlight); }
+
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    .tbl th {
+      text-align: left; font-size: 12px; font-weight: 500; text-transform: uppercase;
+      color: var(--fg-tertiary); padding: 6px 10px; border-bottom: 1px solid var(--stroke);
+      white-space: nowrap;
+    }
+    .tbl td { padding: 6px 10px; border-bottom: 1px solid var(--stroke); vertical-align: middle; }
+    .tbl tr:hover td { background: var(--bg-hover); }
+    .tbl .act { display: flex; gap: 6px; justify-content: flex-end; }
+    button.mini { height: 22px; padding: 0 8px; font-size: 11px; }
+    button.mini.danger { color: var(--accent-error-highlight); border-color: var(--accent-error-bg); }
+    button.mini.danger:hover { border-color: var(--accent-error-highlight); }
+
+    .badge {
+      font-size: 11px; text-transform: uppercase; padding: 1px 6px; white-space: nowrap;
+      background: var(--fill); color: var(--fg-secondary);
+    }
+    .badge.ok { background: var(--accent-positive-bg); color: var(--accent-positive-highlight); }
+    .badge.err { background: var(--accent-error-bg); color: var(--accent-error-highlight); }
+    .badge.mut { background: var(--fill); color: var(--fg-secondary); }
+
+    .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+    .card { border: 1px solid var(--stroke); background: var(--bg-1); padding: 12px 16px; min-width: 150px; }
+    .card .k { font-size: 12px; text-transform: uppercase; color: var(--fg-tertiary); margin-bottom: 4px; }
+    .card .v { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+
+    /* ===== HEADINGS (plugin views) ================================== */
+    h1, h2, h3 { font-size: 20px; line-height: 20px; font-weight: 700; text-transform: uppercase; margin: 0; }
+    h4, h5, h6 { font-size: 16px; line-height: 20px; font-weight: 700; text-transform: uppercase; margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="navbar">
+    <span class="logo"><span class="slash">/</span> tsmanager</span>
+    <span class="spacer"></span>
+    <span class="meta">ssh · tmux · browser</span>
+    <button id="theme-toggle" title="Toggle theme"></button>
+  </div>
+
+  <div id="app">
+    <div id="sidebar">
+      <div class="side-head"><span class="title">servers</span>
+        <span class="head-btns">
+          <button id="manage-servers" title="Add / edit servers">+</button>
+          <button id="reload" title="Reload servers &amp; plugins">&#x27F3;</button>
+        </span>
+      </div>
+      <div id="servers"></div>
+      <div class="side-head"><span class="title">plugins</span>
+        <button id="manage-plugins" title="Manage plugins">&#9881;</button>
+      </div>
+      <div id="plugins"></div>
+    </div>
+
+    <div id="resizer" title="Drag to resize"></div>
+
+    <div id="main">
+      <div id="tabs"></div>
+      <div id="terms">
+        <div id="empty">&gt; pick a server — open a console, attach a tmux session, or launch a browser<span class="cursor">▌</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="statusbar">
+    <span><span class="ok">✶</span> ready</span>
+    <span class="spacer"></span>
+    <span>127.0.0.1</span>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <script>
+    // Light/DARK toggle — E2B renders the toggle literally as text.
+    (function () {
+      const btn = document.getElementById('theme-toggle');
+      const root = document.documentElement;
+      const saved = localStorage.getItem('tsm.theme');
+      if (saved === 'light') root.classList.remove('dark');
+      if (saved === 'dark') root.classList.add('dark');
+      const paint = () => {
+        const dark = root.classList.contains('dark');
+        btn.innerHTML = dark
+          ? 'light/<span class="on">dark</span>'
+          : '<span class="on">light</span>/dark';
+      };
+      btn.onclick = () => {
+        root.classList.toggle('dark');
+        localStorage.setItem('tsm.theme', root.classList.contains('dark') ? 'dark' : 'light');
+        paint();
+      };
+      paint();
+    })();
+
+    // Resizable sidebar — drag the divider; width persists in localStorage.
+    (function () {
+      const sidebar = document.getElementById('sidebar');
+      const resizer = document.getElementById('resizer');
+      const MIN = 180, MAX = 560;
+      const clamp = (w) => Math.max(MIN, Math.min(MAX, w));
+
+      const saved = parseInt(localStorage.getItem('tsm.sidebarWidth'), 10);
+      if (saved) sidebar.style.width = clamp(saved) + 'px';
+
+      let startX = 0, startW = 0;
+      const onMove = (e) => {
+        const w = clamp(startW + (e.clientX - startX));
+        sidebar.style.width = w + 'px';
+      };
+      const onUp = () => {
+        resizer.classList.remove('dragging');
+        document.body.classList.remove('resizing');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        localStorage.setItem('tsm.sidebarWidth', parseInt(sidebar.style.width, 10));
+        window.dispatchEvent(new Event('resize')); // let xterm re-fit
+      };
+      resizer.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        startX = e.clientX; startW = sidebar.offsetWidth;
+        resizer.classList.add('dragging');
+        document.body.classList.add('resizing');
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+      // Double-click resets to the default width.
+      resizer.addEventListener('dblclick', () => {
+        sidebar.style.width = '';
+        localStorage.removeItem('tsm.sidebarWidth');
+        window.dispatchEvent(new Event('resize'));
+      });
+    })();
+  </script>
+  <script src="/vendor/xterm/lib/xterm.js"></script>
+  <script src="/vendor/addon-fit/lib/addon-fit.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
