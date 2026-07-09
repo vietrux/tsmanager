@@ -22,6 +22,7 @@ import { isPortOpen } from './net.js';
 import { originGuard } from './security.js';
 import { registerServerRoutes } from './server-routes.js';
 import { registerBrowserRoutes } from './browser-routes.js';
+import { registerFileRoutes } from './file-routes.js';
 import { registerTerminalWebSocket } from './terminal-ws.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -181,8 +182,9 @@ registerServerRoutes({
 
 browserRoutes = registerBrowserRoutes({ app, getServer, getConfig: () => config, isPortOpen, ssh });
 
-// Docker / ports / processes / screen managers (all under /api/servers/:id/*).
+// Docker / ports / processes / screen / file managers (all under /api/servers/:id/*).
 registerManagers({ app, getServer, isPortOpen, ssh });
+registerFileRoutes({ app, getServer, ssh });
 
 // -------------------------------------------------------------- plugins ------
 

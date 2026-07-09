@@ -8,6 +8,10 @@ Click a server → open its **Console**, attach any **tmux** session, or launch 
 server's own `127.0.0.1:PORT` dev apps). Extend it with **plugins** (Notes, and
 your own).
 
+Open the server manager's **Files** tab to browse files as a tree, preview
+plain text and browser-viewable images, and download files or folders. Remote
+downloads use `rsync` when available and fall back to `scp`.
+
 ## Plugins
 
 tsmanager is a plugin host. A plugin is a self-contained folder under `plugins/`

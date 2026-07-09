@@ -4,6 +4,7 @@
 import { el } from "./dom.js";
 import { addTab } from "./tabs.js";
 import { openTerminal } from "./terminal.js";
+import { renderFiles } from "./files.js";
 import { confirmAction, toast } from "./ui.js";
 
 const api = async (path, opts = {}) => {
@@ -73,6 +74,7 @@ export function openServerDash(s) {
         ports: renderPorts,
         processes: renderProcesses,
         screen: renderScreen,
+        files: renderFiles,
       };
       let current = "overview";
 
@@ -81,7 +83,7 @@ export function openServerDash(s) {
         for (const t of tabsRow.children)
           t.classList.toggle("active", t.dataset.s === name);
         body.textContent = "loading…";
-        sections[name](body, s).catch((e) => { body.textContent = "error: " + e.message; });
+        Promise.resolve(sections[name](body, s)).catch((e) => { body.textContent = "error: " + e.message; });
       };
       for (const name of Object.keys(sections)) {
         const t = el("div", { className: "dash-tab", textContent: name });
