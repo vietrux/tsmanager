@@ -1,0 +1,66 @@
+{
+  "name": "meowork",
+  "version": "0.1.0",
+  "description": "Agentless SSH server manager — terminals, tmux, docker, ports and files over pure SSH",
+  "main": "./out/main/index.js",
+  "author": "trung",
+  "homepage": "https://github.com/vietrux/meowork",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist": "electron-vite build && electron-builder --linux deb"
+  },
+  "build": {
+    "appId": "com.meowork.app",
+    "productName": "Meowork",
+    "npmRebuild": false,
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "executableName": "meowork",
+      "category": "Development",
+      "synopsis": "Agentless SSH server manager",
+      "maintainer": "trung <leviettrung.social@gmail.com>"
+    },
+    "deb": {
+      "afterInstall": "build/deb-after-install.sh"
+    }
+  },
+  "dependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.12",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.2",
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@types/ssh2": "^1.15.5",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^43.1.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^5.0.0",
+    "motion": "^12.42.2",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^7.0.2",
+    "vite": "^7.3.6",
+    "zustand": "^5.0.14"
+  }
+}

@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@import '@xterm/xterm/css/xterm.css';
+
+@theme {
+  --color-bg: rgb(9 9 11 / var(--bg-alpha, 1));
+  --color-panel: rgb(16 16 19 / var(--bg-alpha, 1));
+  --color-edge: #1f1f26;
+  --color-ink: #e4e4e7;
+  --color-mute: #71717a;
+  --color-accent: #34d399;
+  --color-accent-dim: #10b98122;
+  --color-danger: #f87171;
+  --font-mono: 'JetBrainsMono Nerd Font', 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+}
+
+/* Light theme — overrides the @theme tokens when <html data-theme="light">. */
+html[data-theme='light'] {
+  --color-bg: rgb(255 255 255 / var(--bg-alpha, 1));
+  --color-panel: rgb(246 246 247 / var(--bg-alpha, 1));
+  --color-edge: #e4e4e7;
+  --color-ink: #18181b;
+  --color-mute: #71717a;
+  --color-accent: #059669;
+  --color-accent-dim: #05966914;
+  --color-danger: #dc2626;
+}
+
+/* Only body paints the tinted glass layer — stacking it on html/#root too
+   would compound the alpha and defeat the transparency setting. */
+html,
+body,
+#root {
+  height: 100%;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+body {
+  background: var(--color-bg);
+}
+
+.xterm .xterm-viewport {
+  background-color: transparent !important;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-edge);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
